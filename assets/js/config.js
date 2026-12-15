@@ -101,7 +101,7 @@ window.AKYLLA_CONFIG = {
   },
   "restock": {
     "enabled": true,
-    "default": 10,
+    "default": 60,
     "days": 2
   }
 };

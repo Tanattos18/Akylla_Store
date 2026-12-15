@@ -239,6 +239,7 @@ test('frete: cotação completa (CEP → mapa → rota) com serviços simulados'
   /* tabela fixa de exemplo: os valores reais mudam pelo painel e não devem quebrar o teste */
   var cfg = JSON.parse(JSON.stringify(CONFIG));
   cfg.shipping.bands = [[15, 2500], [20, 2800], [25, 3100], [30, 3400], [35, 3700], [40, 4000]].map(function (b) { return { upToKm: b[0], price: b[1] }; });
+  cfg.shipping.cities = [{ name: 'Senador Canedo', price: 2500 }, { name: 'Aparecida de Goiânia', price: null }]; // não depende do frete configurado no painel
   try {
     var q = await Frete.quote({ cep: '74230-010', number: '120' }, cfg);
     assert.equal(q.kind, 'distance');

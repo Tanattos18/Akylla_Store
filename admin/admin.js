@@ -689,8 +689,8 @@
     var s = ship();
     var form = $('#shipForm');
     form.elements.enabled.checked = s.enabled !== false;
-    form.elements.pickup.checked = s.pickup !== false;
-    form.elements.pickupNote.value = s.pickupNote || '';
+    if (form.elements.pickup) form.elements.pickup.checked = s.pickup !== false; // loja sem retirada: campo removido do painel
+    if (form.elements.pickupNote) form.elements.pickupNote.value = s.pickupNote || '';
     form.elements.extraStepKm.value = String(s.extraStepKm || 5);
     form.elements.extraStepPrice.value = moneyInput(s.extraStepPrice || 0);
     form.elements.promoUntil.value = s.promoUntil || '';
@@ -1887,7 +1887,6 @@
     }));
 
     fill('#kpiDelivery', [
-      kpi('Retirada na loja', String(pickup), paid.length ? Math.round(pickup / paid.length * 100) + '% dos pedidos' : ''),
       kpi('Entrega', String(delivery), 'frete recebido ' + brl(freight))
     ]);
 

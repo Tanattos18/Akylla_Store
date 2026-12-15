@@ -1124,7 +1124,9 @@
     api.products().forEach(function (p) {
       var o = document.createElement('option');
       o.value = p.id;
-      o.textContent = p.shortName + (p.hidden ? ' (fora da loja)' : '') + (typeof p.stock === 'number' && p.stock <= 0 ? ' · sem estoque' : '');
+      var rs = api.config().restock || {};
+      var fromSupplier = rs.enabled && p.restock !== 0; // venda com reposição: estoque 0 em casa não é "sem estoque"
+      o.textContent = p.shortName + (p.hidden ? ' (fora da loja)' : '') + (typeof p.stock === 'number' && p.stock <= 0 && !fromSupplier ? ' · sem estoque' : '');
       sel.appendChild(o);
     });
     if (cur) sel.value = cur;
