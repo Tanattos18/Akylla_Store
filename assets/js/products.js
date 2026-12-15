@@ -10789,7 +10789,7 @@ window.AKYLLA_PRODUCTS = [
     "code": "progressiva-de-chuveiro-200ml-bella-femme",
     "category": "cabelo",
     "visual": "bottle",
-    "price": 4090,
+    "price": 3200,
     "stock": 0,
     "summary": "A Escova de Chuveiro Bella Femme é um tratamento capilar desenvolvido para proporcionar efeito liso, alinhamento e redução do frizz , trazendo praticidade para a rotina…",
     "description": "A Escova de Chuveiro Bella Femme é um tratamento capilar desenvolvido para proporcionar efeito liso, alinhamento e redução do frizz , trazendo praticidade para a rotina de cuidados com os cabelos. Sua fórmula é sem formol e conta com Extrato de Avelã e Óleo de Argan , ativos que auxiliam na hidratação, maciez e brilho dos fios. Com tecnologia termoativada , seu efeito é potencializado com o uso de fontes de calor, como secador e prancha, ajudando a deixar os cabelos mais disciplinados,…",
