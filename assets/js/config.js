@@ -46,28 +46,23 @@ window.AKYLLA_CONFIG = {
       },
       {
         "upToKm": 10,
-        "price": 2500,
-        "promoPrice": 1500
+        "price": 2500
       },
       {
         "upToKm": 15,
-        "price": 3000,
-        "promoPrice": 2000
+        "price": 3000
       },
       {
         "upToKm": 20,
-        "price": 4000,
-        "promoPrice": 2500
+        "price": 4000
       },
       {
         "upToKm": 30,
-        "price": 5000,
-        "promoPrice": 3000
+        "price": 5000
       },
       {
         "upToKm": 40,
-        "price": 6000,
-        "promoPrice": 3500
+        "price": 6000
       }
     ],
     "extraStepKm": 5,
@@ -80,7 +75,7 @@ window.AKYLLA_CONFIG = {
     "cities": [
       {
         "name": "Senador Canedo",
-        "price": 2500
+        "price": null
       },
       {
         "name": "Aparecida de Goiânia",
