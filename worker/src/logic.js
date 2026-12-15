@@ -81,12 +81,15 @@ export function buildLines({ products, config, items, reserved, now }) {
  */
 export async function serverShipping(delivery, config, quoteFn) {
   const d = delivery || {};
-  if (d.mode === 'pickup') return { fee: 0, mode: 'pickup', label: 'Retirada na loja (grátis)' };
+  if (d.mode === 'pickup') {
+    if (!Frete.settings(config).pickup) throw new OrderError('A loja não tem retirada. Escolha a entrega.');
+    return { fee: 0, mode: 'pickup', label: 'Retirada na loja (grátis)' };
+  }
   if (d.mode !== 'delivery') throw new OrderError('Escolha retirada ou entrega.');
   const quote = await (quoteFn || Frete.quote)({ cep: d.cep, number: d.number }, config).catch((e) => {
     throw new OrderError(e && e.message ? e.message : 'Não foi possível calcular o frete.');
   });
-  if (quote.kind === 'outside') throw new OrderError('Ainda não entregamos nesse endereço. Escolha a retirada ou fale no WhatsApp.');
+  if (quote.kind === 'outside') throw new OrderError('Ainda não entregamos nesse endereço. Fale com a gente no WhatsApp.');
   const fee = quote.kind === 'distance' || quote.kind === 'fixed' ? quote.fee : 0;
   return { fee, mode: 'delivery', kind: quote.kind, km: quote.km, precision: quote.precision, address: quote.address, complement: String(d.complement || '').slice(0, 120) };
 }

@@ -35,6 +35,7 @@ function scenario() {
   config.promo = { active: true, text: 'Teste', percent: 10, until: '2099-12-31' };
   config.card = { enabled: true, maxInstallments: 12, feePercent: 5 };
   config.restock = { enabled: false }; // testes antigos: só o estoque físico
+  config.shipping.pickup = true; // testes antigos usam retirada para não depender do cálculo de frete
   catalog.products.forEach(function (p) { p.stock = 2; });
   var files = {
     'assets/js/products.js': { text: F.serializeProducts(catalog.categories, catalog.products), sha: 'p1' },
@@ -115,10 +116,10 @@ test('servidor: compra completa — PIX do Mercado Pago, aprovação e baixa aut
   global.fetch = s.fetch;
   try {
     var worker = (await import('../worker/src/index.js')).default;
-    var w34 = s.catalog.products.find(function (p) { return p.id === 'w34-plus'; });
+    var w34 = s.catalog.products.find(function (p) { return p.id === 'kit-omega-3'; });
 
     // o cliente tenta mandar preço falso: o servidor ignora e usa o catálogo
-    var created = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w34-plus', qty: 2, price: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
+    var created = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'kit-omega-3', qty: 2, price: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     var order = created.data;
     var expectedUnit = Math.floor(Math.round(w34.price * 90) / 100 / 10) * 10;
@@ -130,7 +131,7 @@ test('servidor: compra completa — PIX do Mercado Pago, aprovação e baixa aut
     assert.equal(created.headers.get('access-control-allow-origin'), 'https://akyllashop.com');
 
     // reserva: com 2 em estoque e 2 reservados, outro cliente não consegue comprar
-    var second = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
+    var second = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
     assert.equal(second.status, 409);
     assert.match(second.data.error, /esgotar|disponíve/);
 
@@ -148,7 +149,7 @@ test('servidor: compra completa — PIX do Mercado Pago, aprovação e baixa aut
     ['NOVA VENDA', order.id, 'Maria Teste', '62999990000', 'cód. ' + w34.code, 'Retirada na loja', 'TOTAL PAGO', 'Data: '].forEach(function (part) {
       assert.ok(notice.indexOf(part) >= 0, 'mensagem sem: ' + part + ' | ' + notice);
     });
-    var stock = F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === 'w34-plus'; }).stock;
+    var stock = F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === 'kit-omega-3'; }).stock;
     assert.equal(stock, 0, 'estoque baixou de 2 para 0');
     assert.equal(s.commits.length, 1);
     assert.match(s.commits[0], /venda: pedido AK-/);
@@ -177,7 +178,7 @@ test('servidor: pagamento com valor diferente vai para revisão e não baixa est
   global.fetch = s.fetch;
   try {
     var worker = (await import('../worker/src/index.js')).default;
-    var a = (await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'hw8-pro-max', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } })).data;
+    var a = (await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'kit-desmaia-cabelo-bio-instinto', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } })).data;
     s.payments[a.paymentId].status = 'processed';
     s.payments[a.paymentId].status_detail = 'accredited';
     s.payments[a.paymentId].total_amount = '1.00';
@@ -185,19 +186,19 @@ test('servidor: pagamento com valor diferente vai para revisão e não baixa est
     assert.equal(hook.data.status, 'review');
     assert.equal(s.commits.length, 0);
 
-    var b = (await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w69-ultra', qty: 2 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } })).data;
+    var b = (await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 2 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } })).data;
     var cancel = await call(worker, s.env, 'POST', '/api/orders/' + b.id + '/cancel');
     assert.equal(cancel.data.status, 'expired');
     assert.equal(s.payments[b.paymentId].status, 'canceled');
-    var again = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w69-ultra', qty: 2 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
+    var again = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 2 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
     assert.equal(again.status, 201, 'reserva liberada após cancelamento');
 
     var bad = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'nao-existe', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
     assert.equal(bad.status, 409);
-    var noName = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w31-pro-max', qty: 1 }], delivery: { mode: 'pickup' } });
+    var noName = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'liso-eterno', qty: 1 }], delivery: { mode: 'pickup' } });
     assert.equal(noName.status, 400);
     assert.match(noName.data.error, /nome/);
-    var noDelivery = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w31-pro-max', qty: 1 }], customer: { name: 'Ana Lima' } });
+    var noDelivery = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'liso-eterno', qty: 1 }], customer: { name: 'Ana Lima' } });
     assert.equal(noDelivery.status, 400);
   } finally {
     global.fetch = realFetch;
@@ -215,46 +216,46 @@ test('PIX manual: reserva baixa o estoque, painel confirma ou cancela (devolve),
     var cust = { name: 'Joana Cliente', phone: '62988887777' };
 
     // 1) pedido registrado ao enviar o comprovante: estoque baixa na hora (2 → 1)
-    var a = await call(worker, s.env, 'POST', '/api/manual-orders', { orderId: 'AK-MANUAL001', items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: cust });
+    var a = await call(worker, s.env, 'POST', '/api/manual-orders', { orderId: 'AK-MANUAL001', items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: cust });
     assert.equal(a.status, 201, JSON.stringify(a.data));
     assert.equal(a.data.id, 'AK-MANUAL001', 'usa o número do PIX do cliente');
     assert.equal(a.data.status, 'awaiting');
-    assert.equal(stockOf('w34-plus'), 1);
+    assert.equal(stockOf('kit-omega-3'), 1);
     assert.match(s.commits[0], /^reserva: pedido AK-MANUAL001/);
     assert.ok(s.notices[0].indexOf('PIX A CONFERIR') >= 0 && s.notices[0].indexOf('Joana Cliente') >= 0, 'alerta para a loja');
 
     // 2) pedido acima do estoque é recusado
-    var tooMuch = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 2 }], delivery: { mode: 'pickup' }, customer: cust });
+    var tooMuch = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 2 }], delivery: { mode: 'pickup' }, customer: cust });
     assert.equal(tooMuch.status, 409);
 
     // 3) só o dono (chave do GitHub com permissão) confirma/cancela
     assert.equal((await call(worker, s.env, 'POST', '/api/admin/orders/AK-MANUAL001/confirm')).status, 401);
     var ok = await call(worker, s.env, 'POST', '/api/admin/orders/AK-MANUAL001/confirm', null, { Authorization: 'Bearer gh-admin' });
     assert.equal(ok.data.status, 'paid');
-    assert.equal(stockOf('w34-plus'), 1, 'confirmado: a baixa continua');
+    assert.equal(stockOf('kit-omega-3'), 1, 'confirmado: a baixa continua');
     var again = await call(worker, s.env, 'POST', '/api/admin/orders/AK-MANUAL001/cancel', null, { Authorization: 'Bearer gh-admin' });
     assert.equal(again.status, 409, 'pedido confirmado não pode ser cancelado por engano');
 
     // 4) cancelado no painel: estoque volta
-    var b = (await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'hw8-pro-max', qty: 2 }], delivery: { mode: 'pickup' }, customer: cust })).data;
-    assert.equal(stockOf('hw8-pro-max'), 0);
+    var b = (await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-desmaia-cabelo-bio-instinto', qty: 2 }], delivery: { mode: 'pickup' }, customer: cust })).data;
+    assert.equal(stockOf('kit-desmaia-cabelo-bio-instinto'), 0);
     var canceled = await call(worker, s.env, 'POST', '/api/admin/orders/' + b.id + '/cancel', null, { Authorization: 'Bearer gh-admin' });
     assert.equal(canceled.data.status, 'canceled');
-    assert.equal(stockOf('hw8-pro-max'), 2, 'cancelado: estoque devolvido');
+    assert.equal(stockOf('kit-desmaia-cabelo-bio-instinto'), 2, 'cancelado: estoque devolvido');
     assert.ok(s.commits.some(function (m) { return /^estoque devolvido: pedido /.test(m); }));
 
     // 5) sem confirmação em 48 h: cancela sozinho e devolve
-    var c = (await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w69-ultra', qty: 1 }], delivery: { mode: 'pickup' }, customer: cust })).data;
-    assert.equal(stockOf('w69-ultra'), 1);
+    var c = (await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 1 }], delivery: { mode: 'pickup' }, customer: cust })).data;
+    assert.equal(stockOf('body-splash-belle-rose-130ml-bio-instinto'), 1);
     var entry = s.env.ORDERS.store.get('order:' + c.id);
     entry.metadata.createdAt -= 49 * 3600 * 1000;
     assert.equal(await mod.autoCancel(s.env), 1);
-    assert.equal(stockOf('w69-ultra'), 2);
+    assert.equal(stockOf('body-splash-belle-rose-130ml-bio-instinto'), 2);
     assert.equal((await s.env.ORDERS.get('order:' + c.id, 'json')).status, 'canceled');
 
     // 6) limite de pedidos por aparelho (5 por hora)
     var last;
-    for (var i = 0; i < 3; i += 1) last = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w31-pro-max', qty: 1 }], delivery: { mode: 'pickup' }, customer: cust });
+    for (var i = 0; i < 3; i += 1) last = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'liso-eterno', qty: 1 }], delivery: { mode: 'pickup' }, customer: cust });
     assert.equal(last.status, 429);
   } finally {
     global.fetch = realFetch;
@@ -316,7 +317,7 @@ test('avisos push: aparelho cadastrado recebe o pedido novo, criptografado e ass
     var ok = await call(worker, s.env, 'POST', '/api/admin/push/subscribe', { subscription: subscription, label: 'Celular' }, { Authorization: 'Bearer gh-admin' });
     assert.equal(ok.status, 200, JSON.stringify(ok.data));
 
-    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Ana Push', phone: '62999990000' } });
+    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Ana Push', phone: '62999990000' } });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     assert.equal(delivered.length, 1, 'aviso enviado ao aparelho');
     var changes = await call(worker, s.env, 'GET', '/api/admin/orders/changes', null, { Authorization: 'Bearer gh-admin' });
@@ -354,7 +355,7 @@ test('servidor: aviso do Mercado Pago repetido + consulta do site ao mesmo tempo
   global.fetch = s.fetch;
   try {
     var worker = (await import('../worker/src/index.js')).default;
-    var created = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'w69-ultra', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Teste Duplo', phone: '62999990000' } });
+    var created = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Teste Duplo', phone: '62999990000' } });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     var order = created.data;
     s.payments[order.paymentId].status = 'processed';
@@ -370,7 +371,7 @@ test('servidor: aviso do Mercado Pago repetido + consulta do site ao mesmo tempo
     results.forEach(function (r) { assert.equal(r.status, 200, JSON.stringify(r.data)); });
     var sales = s.commits.filter(function (m) { return m.indexOf('venda: pedido ' + order.id + ' (') === 0; });
     assert.equal(sales.length, 1, 'um único commit de venda: ' + JSON.stringify(s.commits));
-    var stock = F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === 'w69-ultra'; }).stock;
+    var stock = F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === 'body-splash-belle-rose-130ml-bio-instinto'; }).stock;
     assert.equal(stock, 1, 'estoque 2 → 1 (não 0)');
     var paidNotices = s.notices.filter(function (n) { return n.indexOf(order.id) >= 0; });
     assert.equal(paidNotices.length, 1, 'um único aviso de venda no WhatsApp');
@@ -385,8 +386,8 @@ test('cartão: pedido com acréscimo, recusa, aprovação em 6x, estoque, acompa
   global.fetch = s.fetch;
   try {
     var worker = (await import('../worker/src/index.js')).default;
-    var w34 = s.catalog.products.find(function (p) { return p.id === 'w34-plus'; });
-    var created = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Carla Cartão', phone: '(62) 98888-7777' } });
+    var w34 = s.catalog.products.find(function (p) { return p.id === 'kit-omega-3'; });
+    var created = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Carla Cartão', phone: '(62) 98888-7777' } });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     var order = created.data;
     var unit = Math.floor(Math.round(w34.price * 90) / 100 / 10) * 10;
@@ -425,7 +426,7 @@ test('cartão: pedido com acréscimo, recusa, aprovação em 6x, estoque, acompa
     assert.equal(paid.data.status, 'paid');
     assert.equal(paid.data.installments, 6);
     assert.equal(s.commits.filter(function (m) { return m.indexOf('venda: pedido ' + order.id + ' (') === 0; }).length, 1, 'baixa única');
-    var stock = F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === 'w34-plus'; }).stock;
+    var stock = F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === 'kit-omega-3'; }).stock;
     assert.equal(stock, 1);
 
     // etapas pelo painel
@@ -441,7 +442,7 @@ test('cartão: pedido com acréscimo, recusa, aprovação em 6x, estoque, acompa
     var cfg = F.parseConfig(s.files['assets/js/config.js'].text);
     cfg.card.enabled = false;
     s.files['assets/js/config.js'] = { text: F.serializeConfig(cfg), sha: 'c2' };
-    var off = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'w69-ultra', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outro Cliente' } });
+    var off = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outro Cliente' } });
     assert.equal(off.status, 409, 'cartão desligado no painel');
   } finally {
     global.fetch = realFetch;
@@ -454,7 +455,7 @@ test('cartão: cliente volta sem pagar, vê o link para concluir e pode cancelar
   global.fetch = s.fetch;
   try {
     var worker = (await import('../worker/src/index.js')).default;
-    var body = { items: [{ id: 'w34-plus', qty: 2 }], delivery: { mode: 'pickup' }, customer: { name: 'Bruno Volta', phone: '62977776666' } };
+    var body = { items: [{ id: 'kit-omega-3', qty: 2 }], delivery: { mode: 'pickup' }, customer: { name: 'Bruno Volta', phone: '62977776666' } };
     var created = await call(worker, s.env, 'POST', '/api/card-orders', body);
     assert.equal(created.status, 201, JSON.stringify(created.data));
     var id = created.data.id;
@@ -465,7 +466,7 @@ test('cartão: cliente volta sem pagar, vê o link para concluir e pode cancelar
     assert.equal(track.data.canCancel, true);
 
     // com as 2 unidades reservadas, outro cliente não consegue comprar
-    var blocked = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outra Pessoa' } });
+    var blocked = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outra Pessoa' } });
     assert.equal(blocked.status, 409);
 
     // cancelar exige o WhatsApp da compra
@@ -485,7 +486,7 @@ test('cartão: cliente volta sem pagar, vê o link para concluir e pode cancelar
     assert.equal(lateTrack.data.status, 'review');
 
     // reserva devolvida: agora outro cliente consegue
-    var again = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outra Pessoa' } });
+    var again = await call(worker, s.env, 'POST', '/api/card-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outra Pessoa' } });
     assert.equal(again.status, 201, JSON.stringify(again.data));
     assert.equal(s.commits.filter(function (m) { return m.indexOf('venda: pedido ' + id) === 0; }).length, 0, 'nada vendido');
   } finally {
@@ -499,7 +500,7 @@ test('reposição: vende além do físico até o limite, marca o que vem do forn
   cfg.restock = { enabled: true, default: 10, days: 2 };
   s.files['assets/js/config.js'] = { text: F.serializeConfig(cfg), sha: 'c-restock' };
   var cat = F.parseProducts(s.files['assets/js/products.js'].text);
-  cat.products.find(function (p) { return p.id === 'w69-ultra'; }).restock = 0; // este só vende o físico
+  cat.products.find(function (p) { return p.id === 'body-splash-belle-rose-130ml-bio-instinto'; }).restock = 0; // este só vende o físico
   s.files['assets/js/products.js'] = { text: F.serializeProducts(cat.categories, cat.products), sha: 'p-restock' };
   var stockOf = function (id) { return F.parseProducts(s.files['assets/js/products.js'].text).products.find(function (p) { return p.id === id; }).stock; };
   var realFetch = global.fetch;
@@ -507,22 +508,22 @@ test('reposição: vende além do físico até o limite, marca o que vem do forn
   try {
     var worker = (await import('../worker/src/index.js')).default;
     // físico 2 + 10 de reposição = até 12
-    var tooMany = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 13 }], delivery: { mode: 'pickup' }, customer: { name: 'Cliente Demais', phone: '62911110000' } });
+    var tooMany = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 13 }], delivery: { mode: 'pickup' }, customer: { name: 'Cliente Demais', phone: '62911110000' } });
     assert.equal(tooMany.status, 409, 'passa do limite de reposição');
-    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 5 }], delivery: { mode: 'pickup' }, customer: { name: 'Cliente Campanha', phone: '62922220000' } });
+    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 5 }], delivery: { mode: 'pickup' }, customer: { name: 'Cliente Campanha', phone: '62922220000' } });
     assert.equal(created.status, 201, JSON.stringify(created.data));
-    assert.equal(stockOf('w34-plus'), -3, 'físico negativo = 3 para comprar');
+    assert.equal(stockOf('kit-omega-3'), -3, 'físico negativo = 3 para comprar');
     assert.ok(s.commits.some(function (m) { return m.indexOf('COMPRAR NO FORNECEDOR: 3x') >= 0; }), 'commit avisa o que comprar');
     var list = await call(worker, s.env, 'GET', '/api/admin/orders', null, { Authorization: 'Bearer gh-admin' });
     var line = list.data.orders.find(function (o) { return o.id === created.data.id; }).lines[0];
     assert.equal(line.fromSupplier, 3, 'pedido mostra 2 de casa + 3 do fornecedor');
     // produto com reposição 0 vende só o físico
-    var noRestock = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w69-ultra', qty: 3 }], delivery: { mode: 'pickup' }, customer: { name: 'Outro Cliente', phone: '62933330000' } });
+    var noRestock = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 3 }], delivery: { mode: 'pickup' }, customer: { name: 'Outro Cliente', phone: '62933330000' } });
     assert.equal(noRestock.status, 409);
     // cancelar devolve: −3 + 5 = 2
     var canceled = await call(worker, s.env, 'POST', '/api/admin/orders/' + created.data.id + '/cancel', {}, { Authorization: 'Bearer gh-admin' });
     assert.equal(canceled.status, 200, JSON.stringify(canceled.data));
-    assert.equal(stockOf('w34-plus'), 2);
+    assert.equal(stockOf('kit-omega-3'), 2);
   } finally {
     global.fetch = realFetch;
   }
@@ -604,7 +605,7 @@ test('origem: pedido guarda de qual vídeo/rede o cliente veio (link ?origem=) e
   global.fetch = s.fetch;
   try {
     var worker = (await import('../worker/src/index.js')).default;
-    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Cliente Video', phone: '62933334444' }, origin: 'TikTok-Drone-A<script>' });
+    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Cliente Video', phone: '62933334444' }, origin: 'TikTok-Drone-A<script>' });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     var list = await call(worker, s.env, 'GET', '/api/admin/orders', null, { Authorization: 'Bearer gh-admin' });
     var o = list.data.orders.find(function (x) { return x.id === created.data.id; });
@@ -651,7 +652,7 @@ test('cadastro de clientes: ficha criada pelo pedido (pelo WhatsApp), editada e 
   try {
     var worker = (await import('../worker/src/index.js')).default;
     var admin = { Authorization: 'Bearer gh-admin' };
-    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'joas santana', phone: '+55 (62) 99165-7619' } });
+    var created = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'joas santana', phone: '+55 (62) 99165-7619' } });
     assert.equal(created.status, 201, JSON.stringify(created.data));
     assert.equal((await call(worker, s.env, 'GET', '/api/admin/customers')).status, 401, 'só com a chave do painel');
     var list = await call(worker, s.env, 'GET', '/api/admin/customers', null, admin);
@@ -663,7 +664,7 @@ test('cadastro de clientes: ficha criada pelo pedido (pelo WhatsApp), editada e 
     assert.deepEqual(saved.data.customer.tags, ['VIP', 'atacado'], 'etiquetas sem repetir');
     assert.ok(saved.data.customer.optInAt, 'registra quando aceitou receber ofertas');
     /* novo pedido não apaga o nome editado no painel */
-    await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w69-ultra', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'joas', phone: '62991657619' } });
+    await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'joas', phone: '62991657619' } });
     c = (await call(worker, s.env, 'GET', '/api/admin/customers', null, admin)).data.customers.find(function (x) { return x.phone === '62991657619'; });
     assert.equal(c.name, 'Joás Santana');
     assert.equal(c.orders, 2);
@@ -712,9 +713,9 @@ test('conta do cliente: código por e-mail (tentativas, expiração), sessão, d
     assert.equal((await call(worker, s.env, 'POST', '/api/account', { phone: '123' }, auth)).status, 400);
 
     /* pedido feito logado aparece em "Minha conta"; pedido sem sessão não */
-    var order = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w34-plus', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Cliente', phone: '62999991111' }, session: ok.data.session });
+    var order = await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Cliente', phone: '62999991111' }, session: ok.data.session });
     assert.equal(order.status, 201, JSON.stringify(order.data));
-    await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'w69-ultra', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outra pessoa', phone: '62999991111' } });
+    await call(worker, s.env, 'POST', '/api/manual-orders', { items: [{ id: 'body-splash-belle-rose-130ml-bio-instinto', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Outra pessoa', phone: '62999991111' } });
     var acc = await call(worker, s.env, 'GET', '/api/account', null, auth);
     assert.equal(acc.status, 200);
     assert.equal(acc.data.orders.length, 1, 'só o pedido feito com a conta');
@@ -819,6 +820,23 @@ test('visitantes: painel recebe os números do Umami pelo servidor (a chave fica
     assert.ok(!JSON.stringify(r.data).includes('api_segredo'), 'a chave não volta para o navegador');
     var startAt = Number(new URL(seen[0].url).searchParams.get('startAt'));
     assert.equal(startAt, Date.UTC(2026, 9, 26, 3), '"Tudo" começa no dia em que a contagem foi ligada');
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test('servidor: loja sem retirada recusa pedido com retirada (não dá para fugir do frete)', async function () {
+  var s = scenario();
+  var cfg = F.parseConfig(s.files['assets/js/config.js'].text);
+  cfg.shipping.pickup = false;
+  s.files['assets/js/config.js'] = { text: F.serializeConfig(cfg), sha: 'c-sem-retirada' };
+  var realFetch = global.fetch;
+  global.fetch = s.fetch;
+  try {
+    var worker = (await import('../worker/src/index.js')).default;
+    var res = await call(worker, s.env, 'POST', '/api/orders', { items: [{ id: 'kit-omega-3', qty: 1 }], delivery: { mode: 'pickup' }, customer: { name: 'Maria Teste', phone: '(62) 99999-0000' } });
+    assert.ok(res.status >= 400, 'pedido com retirada deveria ser recusado');
+    assert.match(JSON.stringify(res.data), /não tem retirada/);
   } finally {
     global.fetch = realFetch;
   }

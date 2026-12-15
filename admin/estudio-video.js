@@ -9,7 +9,7 @@
   'use strict';
 
   var W = 1080, H = 1920, FPS = 30;
-  var ORANGE = '#ff8a00', DEEP = '#ff5e00';
+  var ORANGE = '#b4466b', DEEP = '#ff5e00';
   var api = null, L = null, M = null; // L = peças do estúdio; M = música
   var $ = function (s) { return document.querySelector(s); };
   var busy = false, last = null, library = [];
@@ -37,12 +37,13 @@
   }
 
   var QUESTIONS = {
-    smartwatches: 'Ainda pega o celular toda hora pra ver mensagem?',
-    drones: 'Já pensou filmar tudo lá do alto?',
-    audio: 'Cansou de fone com fio embolado?',
-    carregadores: 'Seu celular demora uma eternidade pra carregar?',
-    cabos: 'Cabo que não carrega direito? Chega!',
-    acessorios: 'A bateria do celular sempre acaba na pior hora?'
+    cabelo: 'Seu cabelo anda pedindo socorro?',
+    pele: 'Quer uma pele bonita sem gastar muito?',
+    maquiagem: 'Procurando aquele brilho perfeito pros lábios?',
+    perfumaria: 'Quer sair cheirosa o dia inteiro?',
+    corpo: 'Sua pele anda ressecada?',
+    intima: 'Cuidado íntimo com pH equilibrado, você já tem?',
+    massagem: 'Dor no corpo depois de um dia puxado?'
   };
 
   /* Gancho: [fala, título grande nos primeiros segundos] */
@@ -157,7 +158,7 @@
 
   function captionFor(o, lines) {
     var p = o.product, pr = priceOf(p), link = trackLink(o).replace('https://', '');
-    var tags = '#akyllashop #goiania #tecnologia #achadinhos #ofertas';
+    var tags = '#akyllashop #goiania #cosmeticos #achadinhos #ofertas';
     var hook = (lines[0] && lines[0].say) || '';
     var bullets = L.adFor(p).specs.slice(0, 3).map(function (s) { return '✅ ' + s[1]; }).join('\n');
     var cta = { comente: '💬 Comenta EU QUERO que a gente te manda o link!', whatsapp: '📲 Chama no WhatsApp ' + (api.config().whatsappDisplay || ''), bio: '🔗 Link na bio', salva: '🔖 Salva pra não esquecer!' }[o.cta];
@@ -389,7 +390,7 @@
     pill(x, 170, 1400, 740, 170, brl(pr.price) + ' no PIX', pr.price < pr.original ? 'de ' + brl(pr.original) + ' · -' + pr.percent + '%' : 'à vista');
     var cta = CTAS[o.cta] || CTAS.comente;
     x.fillStyle = '#fff'; L.font(x, 800, 52); x.fillText(cta.big || 'PEÇA PELO WHATSAPP', W / 2, 1680);
-    x.fillStyle = '#ffaa46'; L.font(x, 700, 36, '"DM Sans", sans-serif'); x.fillText('akyllashop.com', W / 2, 1745);
+    x.fillStyle = '#f2b8cc'; L.font(x, 700, 36, '"DM Sans", sans-serif'); x.fillText('akyllashop.com', W / 2, 1745);
   }
 
   /* ------------------------------ desenho ------------------------------ */
@@ -552,7 +553,7 @@
     /* topo: marca + aviso de IA */
     if (S.logo) { ctx.save(); ctx.beginPath(); ctx.arc(96, 118, 48, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(S.logo, 48, 70, 96, 96); ctx.restore(); }
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; L.font(ctx, 800, 40); ctx.fillText('AKYLLA SHOP', 160, 122);
-    ctx.fillStyle = '#ffaa46'; L.font(ctx, 700, 26, '"DM Sans", sans-serif'); ctx.fillText('akyllashop.com', 160, 156);
+    ctx.fillStyle = '#f2b8cc'; L.font(ctx, 700, 26, '"DM Sans", sans-serif'); ctx.fillText('akyllashop.com', 160, 156);
     var tag = 'Conteúdo criado com IA', tw = ctx.measureText(tag).width;
     ctx.fillStyle = '#20222c'; L.rr(ctx, W - tw - 78, 92, tw + 38, 46, 23); ctx.fill();
     ctx.strokeStyle = '#5a5c68'; ctx.lineWidth = 2; L.rr(ctx, W - tw - 78, 92, tw + 38, 46, 23); ctx.stroke();

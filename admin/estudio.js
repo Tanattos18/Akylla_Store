@@ -10,7 +10,7 @@
   var api = null;           // { products(), config(), toast(msg), brl(cents) } — vem do admin.js
   var $ = function (s) { return document.querySelector(s); };
   var INK = '#060913';
-  var ORANGE = '#ff8a00';
+  var ORANGE = '#b4466b';
   var DEEP = '#ff5e00';
   var WHATS = '(62) 98151-7002';   // atualizado com o da aba Loja ao abrir o estúdio
   var INSTA = '@akylla.shop';       // idem (campo Instagram da aba Loja)
@@ -1070,13 +1070,14 @@
   /* ------------------------------- legendas ------------------------------- */
 
   var TAGS = {
-    smartwatches: '#smartwatch #relogiointeligente', audio: '#fonebluetooth #fonedeouvido', drones: '#drone #dronecomcamera',
-    carregadores: '#carregador #carregadorturbo', cabos: '#cabousb #cabotipoc', acessorios: '#powerbank #acessoriosparacelular'
+    cabelo: '#cabelo #cronogramacapilar #kitcapilar', pele: '#skincare #cuidadoscomapele', maquiagem: '#maquiagem #make #gloss',
+    perfumaria: '#bodysplash #perfume', corpo: '#hidratante #autocuidado', intima: '#saboneteintimo #higieneintima',
+    massagem: '#massagem #bemestar'
   };
 
   function captions(d) {
     var c = d.config, p = d.product;
-    var base = '#akyllashop #goiania #goiás #tecnologia #eletronicos';
+    var base = '#akyllashop #goiania #goiás #cosmeticos #beleza';
     var pay = 'PIX à vista' + (cardInfo(c, 1) ? ' ou cartão em até ' + cardInfo(c, 1).max + 'x' : '');
     var until = promoOn(c) && untilText(c) ? ' (até ' + untilText(c) + ')' : '';
     var text;
@@ -1096,7 +1097,7 @@
         cartao: '💳 Novidade: agora você parcela em até ' + ((cardInfo(c, 1) || {}).max || 12) + 'x no cartão!',
         frete: '🚚 Frete especial para Goiânia' + (c.shipping && c.shipping.promoUntil ? ' até ' + c.shipping.promoUntil.slice(8, 10) + '/' + c.shipping.promoUntil.slice(5, 7) : '') + '!'
       }[d.campaign];
-      var body = 'Smartwatches, fones, drones, power banks, carregadores e cabos com preço justo e atendimento de verdade. 🧡\n\n💳 ' + pay + '\n🚚 Retirada grátis ou entrega em Goiânia e região\n✅ Garantia legal de 90 dias';
+      var body = 'Cosméticos para cabelo, pele, corpo e perfumaria com preço justo e atendimento de verdade. 💗\n\n💳 ' + pay + '\n🚚 Entrega em Goiânia e envio para todo o Brasil\n✅ Produtos originais e lacrados';
       text = {
         instagram: head + '\n\n' + body + '\n\n📲 Confira tudo no link da bio ou chame no WhatsApp ' + WHATS + '\n👉 Siga ' + INSTA + '\n\n' + base + ' #lojaonline #achadinhos',
         facebook: head + '\n\n' + body + '\n\n🛒 ' + SITE + ' · WhatsApp ' + WHATS + '\n📸 Instagram: ' + INSTA,
@@ -1107,9 +1108,9 @@
   }
 
   var BIOS = {
-    instagram: '⚡ Eletrônicos e acessórios em Goiânia\n💳 PIX à vista ou cartão em até 12x\n🚚 Retirada grátis ou entrega\n👇 Compre pelo site',
-    facebook: 'Akylla Shop — smartwatches, fones, drones, power banks, carregadores e cabos em Goiânia/GO. PIX à vista ou cartão em até 12x, retirada grátis ou entrega. Compre em akyllashop.com ou pelo WhatsApp (62) 98151-7002. Instagram: @akylla.shop',
-    tiktok: '⚡ Tech com preço justo em Goiânia 🧡 PIX ou 12x · akyllashop.com'
+    instagram: '💗 Cosméticos e autocuidado em Goiânia\n💳 PIX à vista ou cartão em até 12x\n🚚 Entrega em Goiânia e envio para todo o Brasil\n👇 Compre pelo site',
+    facebook: 'Akylla Shop — cosméticos para cabelo, pele, corpo e perfumaria em Goiânia/GO. Kits capilares, body splash, skincare e maquiagem das marcas Bio Instinto, Soul, Mary Life e Max Love. PIX à vista ou cartão em até 12x, entrega em Goiânia e envio para todo o Brasil. Compre em akyllashop.com ou pelo WhatsApp (62) 98151-7002. Instagram: @akylla.shop',
+    tiktok: '💗 Beleza com preço justo em Goiânia · PIX ou 12x · akyllashop.com'
   };
 
   /* ------------------------------ interface ------------------------------ */

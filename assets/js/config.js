@@ -4,7 +4,7 @@
  */
 window.AKYLLA_CONFIG = {
   "storeName": "Akylla Shop",
-  "tagline": "Eletrônicos e Acessórios de Informática",
+  "tagline": "Cosméticos e Beleza",
   "city": "Goiânia/GO",
   "whatsapp": "556281517002",
   "whatsappDisplay": "(62) 98151-7002",
@@ -18,10 +18,10 @@ window.AKYLLA_CONFIG = {
   "pixHolder": "Joás Santana Nascimento",
   "pixMerchantName": "JOAS SANTANA NASCIMENTO",
   "pixCity": "GOIANIA",
-  "deliveryNote": "Entrega combinada pelo WhatsApp em Goiânia/GO e região. Demais localidades sob consulta.",
-  "warrantyNote": "Garantia legal de 90 dias para produtos duráveis, conforme o Código de Defesa do Consumidor.",
+  "deliveryNote": "Postagem em até 2 dias úteis após a confirmação do pagamento. Entrega em Goiânia/GO e envio para todo o Brasil. Não temos retirada.",
+  "warrantyNote": "Produtos originais e lacrados. Defeito, vazamento ou avaria no transporte: troca sem custo em até 30 dias, conforme o CDC.",
   "returnNote": "Compras online podem ser desistidas em até 7 dias corridos após o recebimento, conforme o CDC.",
-  "paymentNote": "Pagamento via PIX. O pedido é confirmado após a conferência do comprovante.",
+  "paymentNote": "PIX ou cartão em até 12x pelo Mercado Pago, com confirmação automática.",
   "year": 2026,
   "promo": {
     "active": true,
@@ -32,7 +32,7 @@ window.AKYLLA_CONFIG = {
   "marginPercent": 50,
   "shipping": {
     "enabled": true,
-    "pickup": true,
+    "pickup": false,
     "pickupNote": "Retirada combinada pelo WhatsApp no Conj. Res. Aruanã III, Goiânia/GO.",
     "originLabel": "Rua Capauam, nº 752 — Conj. Res. Aruanã III, Goiânia/GO",
     "origin": {

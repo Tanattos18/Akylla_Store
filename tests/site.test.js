@@ -59,6 +59,7 @@ test('categoria, ícone e foto de cada produto existem', function () {
     assert.ok(categories.indexOf(p.category) >= 0, p.id + ': categoria inexistente ' + p.category);
     assert.ok(html.indexOf('id="icon-' + p.visual + '"') >= 0, p.id + ': ícone inexistente ' + p.visual);
     if (p.image) assert.ok(fs.existsSync(path.join(ROOT, p.image)), p.id + ': foto não encontrada ' + p.image);
+    if (p.thumb) assert.ok(fs.existsSync(path.join(ROOT, p.thumb)), p.id + ': miniatura não encontrada ' + p.thumb);
     (p.gallery || []).forEach(function (src) {
       assert.ok(fs.existsSync(path.join(ROOT, src)), p.id + ': foto da galeria não encontrada ' + src);
     });
@@ -124,7 +125,7 @@ test('dados do PIX respeitam os limites do BR Code', function () {
 test('páginas identificam o vendedor e não dependem do Google Fonts', function () {
   ['index.html', 'privacidade.html', 'termos.html'].forEach(function (file) {
     var html = read(file);
-    assert.match(html, /CPF \d{3}\.\d{3}\.\d{3}-\d{2}/, file + ': sem identificação do vendedor');
+    assert.match(html, /CNPJ \d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/, file + ': sem identificação do vendedor');
     assert.match(html, /CEP \d{5}-\d{3}/, file + ': sem endereço do vendedor');
     assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/, file + ': ainda carrega Google Fonts');
   });

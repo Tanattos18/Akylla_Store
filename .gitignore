@@ -52,3 +52,9 @@ ferramentas/anuncios/.trabalho/
 
 # Vídeos gerados (ferramentas/videos): arquivos de trabalho
 ferramentas/videos/.trabalho/
+
+# Planejamento interno (não vai para o site público)
+planejamento/
+
+# Configurações locais do Claude Code (skills, prévia)
+.claude/

@@ -16,7 +16,7 @@
   var Pix = window.AkyllaPix || {};
   var qrFactory = window.qrcode;
   var STORAGE_KEY = 'akylla-cart-v1';
-  var PAGE_SIZE = 12;
+  var PAGE_SIZE = 48; // como Mercado Livre e Amazon: menos cliques em "Ver mais" com 500 produtos
 
   var productMap = new Map(PRODUCTS.map(function (product) {
     return [product.id, product];
@@ -26,6 +26,8 @@
     filter: 'todos',
     query: '',
     sort: 'featured',
+    brand: '',
+    price: '',
     visibleCount: PAGE_SIZE,
     cart: [],
     order: null,
@@ -45,6 +47,14 @@
     loadMore: document.getElementById('loadMore'),
     filterRow: document.getElementById('filterRow'),
     searchInput: document.getElementById('searchInput'),
+    searchSuggest: document.getElementById('searchSuggest'),
+    brandSelect: document.getElementById('brandSelect'),
+    priceSelect: document.getElementById('priceSelect'),
+    recentRow: document.getElementById('recentRow'),
+    recentList: document.getElementById('recentList'),
+    bundleBox: document.getElementById('bundleBox'),
+    bundleRow: document.getElementById('bundleRow'),
+    bundleAdd: document.getElementById('bundleAdd'),
     searchShortcut: document.getElementById('searchShortcut'),
     sortSelect: document.getElementById('sortSelect'),
     cartOpen: document.getElementById('cartOpen'),
@@ -170,6 +180,11 @@
   function priceInfo(product) {
     if (window.AkyllaPromo) return window.AkyllaPromo.priceFor(product, CONFIG);
     return { price: product.price, original: product.price, percent: 0, until: '', active: false };
+  }
+
+  /* Miniatura de 400 px para cards e listas; produto sem miniatura (foto nova do painel) usa a foto grande. */
+  function thumbOf(product) {
+    return product.thumb || product.image;
   }
 
   function salePrice(product) {
@@ -528,7 +543,7 @@
       return [
         '<article class="cart-item" data-id="' + escapeHTML(product.id) + '">',
         '  <div class="cart-thumb visual--' + escapeHTML(product.visual) + (product.image ? '' : ' is-fallback') + '" aria-hidden="true" data-media>',
-        product.image ? '    <img class="cart-thumb-photo" src="' + escapeHTML(product.image) + '" alt="" loading="lazy" decoding="async" width="700" height="700" data-photo>' : '',
+        product.image ? '    <img class="cart-thumb-photo" src="' + escapeHTML(thumbOf(product)) + '" alt="" loading="lazy" decoding="async" width="700" height="700" data-photo>' : '',
         '    <svg viewBox="0 0 64 64"><use href="#icon-' + escapeHTML(product.visual) + '"></use></svg>',
         '  </div>',
         '  <div class="cart-item-main">',
@@ -572,7 +587,7 @@
     }
     if (els.productDialogName) els.productDialogName.textContent = product.name;
     if (els.productDialogCode) {
-      els.productDialogCode.textContent = 'Cód. ' + product.code + ' • Modelo ' + product.model;
+      els.productDialogCode.textContent = 'Cód. ' + product.code + (product.model ? ' • Modelo ' + product.model : '');
     }
     if (els.productDialogDesc) els.productDialogDesc.textContent = product.description;
     var dialogInfo = priceInfo(product);
@@ -594,6 +609,8 @@
     renderDialogQty(product);
     selectProductTab('desc');
     renderRelated(product);
+    renderBundle(product);
+    rememberViewed(product.id);
     if (els.productDialogUntil) {
       var untilText = dialogInfo.active ? promoUntilText(dialogInfo) : '';
       els.productDialogUntil.hidden = !untilText;
@@ -711,7 +728,7 @@
       var info = priceInfo(p);
       return '<button class="related-card" type="button" data-related="' + escapeHTML(p.id) + '">' +
         '<span class="related-media" data-media>' +
-        (p.image ? '<img src="' + escapeHTML(p.image) + '" alt="" loading="lazy" decoding="async" width="700" height="700" data-photo>' : '') +
+        (p.image ? '<img src="' + escapeHTML(thumbOf(p)) + '" alt="" loading="lazy" decoding="async" width="400" height="400" data-photo>' : '') +
         '</span>' +
         '<span class="related-name">' + escapeHTML(p.shortName) + '</span>' +
         '<span class="related-price">' + (info.active ? '<s>' + formatBRL(info.original) + '</s> ' : '') + '<strong>' + formatBRL(info.price) + '</strong></span>' +
@@ -719,6 +736,59 @@
     }).join('');
     Array.prototype.forEach.call(els.productDialogRelatedList.querySelectorAll('img[data-photo]'), wireImageFallback);
     els.productDialogRelatedList.scrollLeft = 0;
+  }
+
+  /* "Compre junto": um produto da mesma marca e de outra categoria (senão, da mesma), entre os mais vendidos. */
+  var bundlePair = null;
+  /* Categorias que combinam numa compra conjunta (cabelo com cabelo, perfume com hidratante...). */
+  var BUNDLE_FITS = {
+    cabelo: ['cabelo'],
+    perfumaria: ['corpo', 'perfumaria'],
+    corpo: ['perfumaria', 'corpo'],
+    pele: ['pele', 'maquiagem'],
+    maquiagem: ['maquiagem', 'pele'],
+    intima: ['intima', 'corpo'],
+    massagem: ['massagem']
+  };
+  function renderBundle(product) {
+    if (!els.bundleBox) return;
+    var pool = PRODUCTS.filter(function (p) { return p.id !== product.id && p.brand === product.brand && maxQty(p) > 0; });
+    var kind = function (p) { return normalizeText(p.name).split(' ')[0]; }; // "kit", "oleo", "body"...
+    var fits = BUNDLE_FITS[product.category] || [product.category];
+    var mate = pool.filter(function (p) { return fits.indexOf(p.category) !== -1 && kind(p) !== kind(product); })[0] ||
+      pool.filter(function (p) { return fits.indexOf(p.category) !== -1; })[0];
+    bundlePair = mate && maxQty(product) > 0 ? [product, mate] : null;
+    els.bundleBox.hidden = !bundlePair;
+    if (!bundlePair) return;
+    els.bundleRow.innerHTML = bundlePair.map(function (p, i) {
+      return (i ? '<span class="bundle-plus" aria-hidden="true">+</span>' : '') +
+        '<button class="bundle-item" type="button" data-related="' + escapeHTML(p.id) + '"' + (i ? '' : ' disabled') + '>' +
+        (p.image ? '<img src="' + escapeHTML(thumbOf(p)) + '" alt="" loading="lazy" width="400" height="400">' : '') +
+        '<span class="bundle-name">' + escapeHTML(p.shortName) + '</span>' +
+        '<strong>' + formatBRL(salePrice(p)) + '</strong></button>';
+    }).join('');
+    els.bundleAdd.textContent = 'Adicionar os dois por ' + formatBRL(salePrice(product) + salePrice(mate));
+  }
+
+  /* Vistos recentemente: só neste aparelho (localStorage), os 12 últimos. */
+  var VIEWED_KEY = 'akylla-vistos';
+  function rememberViewed(id) {
+    var list = readLocal(VIEWED_KEY, []).filter(function (x) { return x !== id; });
+    list.unshift(id);
+    writeLocal(VIEWED_KEY, list.slice(0, 12));
+    renderRecent();
+  }
+
+  function renderRecent() {
+    if (!els.recentRow || !els.recentList) return;
+    var list = readLocal(VIEWED_KEY, []).map(productById).filter(Boolean);
+    els.recentRow.hidden = list.length < 2; // um só ainda não ajuda a navegar
+    els.recentList.innerHTML = list.map(function (p) {
+      return '<button class="related-card" type="button" data-view="' + escapeHTML(p.id) + '">' +
+        '<span class="related-media" data-media>' + (p.image ? '<img src="' + escapeHTML(thumbOf(p)) + '" alt="" loading="lazy" decoding="async" width="400" height="400" data-photo>' : '') + '</span>' +
+        '<span class="related-name">' + escapeHTML(p.shortName) + '</span>' +
+        '<span class="related-price"><strong>' + formatBRL(salePrice(p)) + '</strong></span></button>';
+    }).join('');
   }
 
   function renderDialogThumbs(product) {
@@ -863,6 +933,22 @@
       });
     }
 
+    if (els.bundleRow) {
+      els.bundleRow.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-related]');
+        if (!item || item.disabled) return;
+        renderProductDialog(productById(item.getAttribute('data-related')));
+        var shell = els.productDialog.querySelector('.product-dialog-shell');
+        if (shell) shell.scrollTop = 0;
+      });
+    }
+    if (els.bundleAdd) {
+      els.bundleAdd.addEventListener('click', function () {
+        if (!bundlePair) return;
+        bundlePair.forEach(function (p) { addToCart(p.id, 1); });
+      });
+    }
+
     if (els.productDialogRelatedList) {
       els.productDialogRelatedList.addEventListener('click', function (event) {
         var card = event.target.closest('[data-related]');
@@ -912,6 +998,12 @@
     var query = normalizeText(state.query.trim());
     var list = PRODUCTS.filter(function (product) {
       if (state.filter !== 'todos' && product.category !== state.filter) return false;
+      if (state.brand && product.brand !== state.brand) return false;
+      if (state.price) {
+        var range = state.price.split('-');
+        var reais = salePrice(product) / 100;
+        if (reais < Number(range[0]) || (range[1] && reais > Number(range[1]))) return false;
+      }
       if (!query) return true;
 
       var haystack = normalizeText([
@@ -950,7 +1042,7 @@
       '<article class="product-card" style="--i:' + index + '">',
       '  <button class="product-media visual--' + escapeHTML(product.visual) + (product.image ? '' : ' is-fallback') + '" type="button" data-view="' + escapeHTML(product.id) + '" data-media aria-label="' + escapeHTML(mediaLabel) + '">',
       '    <span class="product-brand" aria-hidden="true">' + escapeHTML(product.brand) + '</span>',
-      product.image ? '    <img class="product-photo" src="' + escapeHTML(product.image) + '" alt="' + escapeHTML(product.imageAlt || product.name) + '" loading="lazy" decoding="async" width="700" height="700" data-photo>' : '',
+      product.image ? '    <img class="product-photo" src="' + escapeHTML(thumbOf(product)) + '" alt="' + escapeHTML(product.imageAlt || product.name) + '" loading="lazy" decoding="async" width="700" height="700" data-photo>' : '',
       '    <svg class="product-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-' + escapeHTML(product.visual) + '"></use></svg>',
       '    <span class="product-model" aria-hidden="true">' + escapeHTML(product.model) + '</span>',
       product.illustrative ? '    <span class="media-note" aria-hidden="true">Imagem ilustrativa</span>' : '',
@@ -1039,10 +1131,14 @@
     state.filter = 'todos';
     state.query = '';
     state.sort = 'featured';
+    state.brand = '';
+    state.price = '';
     state.visibleCount = PAGE_SIZE;
 
     if (els.searchInput) els.searchInput.value = '';
     if (els.sortSelect) els.sortSelect.value = 'featured';
+    if (els.brandSelect) els.brandSelect.value = '';
+    if (els.priceSelect) els.priceSelect.value = '';
 
     if (els.filterRow) {
       Array.prototype.forEach.call(els.filterRow.querySelectorAll('[data-filter]'), function (chip) {
@@ -1365,6 +1461,8 @@
     if (!s.enabled) {
       state.delivery.mode = 'pickup';
       els.deliveryBox.hidden = true;
+    } else if (!s.pickup) {
+      state.delivery.mode = 'delivery'; // sem retirada: a entrega já vem escolhida
     }
     els.deliveryBox.addEventListener('change', function (event) {
       if (event.target.name === 'deliveryMode') setDeliveryMode(event.target.value);
@@ -1613,7 +1711,7 @@
     if (els.checkoutSteps) {
       els.checkoutSteps.innerHTML = '<li><span>1</span> Gere o PIX e pague no app do seu banco.</li>' +
         '<li><span>2</span> A confirmação é automática (Mercado Pago) e o estoque é baixado na hora.</li>' +
-        '<li><span>3</span> Envie o pedido no WhatsApp para combinarmos a entrega ou a retirada.</li>';
+        '<li><span>3</span> Separamos e postamos em até ' + ((CONFIG.restock && CONFIG.restock.days) || 2) + ' dias úteis e enviamos o código de rastreio. Você acompanha em Meus pedidos.</li>';
     }
     if (paying) {
       if (els.mpQr && order.pix && order.pix.image) els.mpQr.src = order.pix.image;
@@ -1845,7 +1943,7 @@
       state.manualSent = '';
       if (els.pixLocked) {
         els.pixLocked.classList.remove('is-sent');
-        els.pixLocked.textContent = 'Escolha a retirada ou calcule o frete acima para ver as formas de pagamento com o valor certo.';
+        els.pixLocked.textContent = 'Calcule o frete acima para ver as formas de pagamento com o valor certo.';
       }
       if (els.checkoutDialog) els.checkoutDialog.classList.remove('is-paying');
     }
@@ -2014,6 +2112,44 @@
 
   /* -------------------------------- eventos ----------------------------- */
 
+  /* Sugestões enquanto digita (como Mercado Livre e Amazon): até 6 produtos; nome que começa com o termo vem primeiro. */
+  var suggestIndex = -1;
+  function suggestions(term) {
+    var q = normalizeText(term.trim());
+    if (q.length < 2) return [];
+    var scored = [];
+    PRODUCTS.forEach(function (p) {
+      var name = normalizeText(p.name);
+      var pos = name.indexOf(q);
+      if (pos === -1 && normalizeText(p.brand).indexOf(q) === -1) return;
+      scored.push({ p: p, score: pos === 0 ? 0 : pos > 0 ? 1 : 2 });
+    });
+    scored.sort(function (a, b) { return a.score - b.score; });
+    return scored.slice(0, 6).map(function (s) { return s.p; });
+  }
+
+  function renderSuggest() {
+    if (!els.searchSuggest) return;
+    var list = suggestions(els.searchInput.value);
+    suggestIndex = -1;
+    els.searchSuggest.hidden = !list.length;
+    els.searchInput.setAttribute('aria-expanded', list.length ? 'true' : 'false');
+    els.searchInput.removeAttribute('aria-activedescendant');
+    els.searchSuggest.innerHTML = list.map(function (p, i) {
+      return '<button class="suggest-item" type="button" role="option" id="sug-' + i + '" data-view="' + escapeHTML(p.id) + '" tabindex="-1">' +
+        (p.image ? '<img src="' + escapeHTML(thumbOf(p)) + '" alt="" width="400" height="400">' : '') +
+        '<span class="suggest-name">' + escapeHTML(p.name) + '</span>' +
+        '<strong class="suggest-price">' + formatBRL(salePrice(p)) + '</strong></button>';
+    }).join('');
+  }
+
+  function closeSuggest() {
+    if (!els.searchSuggest) return;
+    els.searchSuggest.hidden = true;
+    els.searchInput.setAttribute('aria-expanded', 'false');
+    els.searchInput.removeAttribute('aria-activedescendant');
+  }
+
   function setupCatalog() {
     if (els.searchInput) {
       els.searchInput.addEventListener('input', function () {
@@ -2022,9 +2158,55 @@
           state.query = els.searchInput.value;
           state.visibleCount = PAGE_SIZE;
           renderProducts();
+          renderSuggest();
         }, 140);
       });
+      els.searchInput.addEventListener('keydown', function (event) {
+        var items = els.searchSuggest ? els.searchSuggest.querySelectorAll('.suggest-item') : [];
+        if (event.key === 'Escape') { closeSuggest(); return; }
+        if (!items.length || els.searchSuggest.hidden) return;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          suggestIndex = (suggestIndex + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          Array.prototype.forEach.call(items, function (it, i) { it.classList.toggle('is-active', i === suggestIndex); it.setAttribute('aria-selected', i === suggestIndex ? 'true' : 'false'); });
+          els.searchInput.setAttribute('aria-activedescendant', items[suggestIndex].id);
+        } else if (event.key === 'Enter' && suggestIndex >= 0) {
+          event.preventDefault();
+          closeSuggest();
+          openProductDialog(items[suggestIndex].getAttribute('data-view'));
+        }
+      });
+      els.searchInput.addEventListener('blur', function () { window.setTimeout(closeSuggest, 150); });
     }
+    if (els.searchSuggest) {
+      els.searchSuggest.addEventListener('mousedown', function (event) { event.preventDefault(); }); // não perde o foco antes do clique
+      els.searchSuggest.addEventListener('click', closeSuggest);
+    }
+
+    if (els.brandSelect) {
+      var brands = {};
+      PRODUCTS.forEach(function (p) { if (p.brand) brands[p.brand] = (brands[p.brand] || 0) + 1; });
+      Object.keys(brands).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (b) {
+        els.brandSelect.add(new Option(b + ' (' + brands[b] + ')', b));
+      });
+    }
+    [['brandSelect', 'brand'], ['priceSelect', 'price']].forEach(function (pair) {
+      var el = els[pair[0]];
+      if (!el) return;
+      el.addEventListener('change', function () {
+        state[pair[1]] = el.value;
+        state.visibleCount = PAGE_SIZE;
+        renderProducts();
+      });
+    });
+    renderRecent();
+    [els.recentList, els.searchSuggest].forEach(function (list) {
+      if (!list) return;
+      list.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-view]');
+        if (item) openProductDialog(item.getAttribute('data-view'));
+      });
+    });
 
     if (els.clearFilters) {
       els.clearFilters.addEventListener('click', clearFilters);
@@ -2275,7 +2457,7 @@
       els.sendProof.addEventListener('click', function (event) {
         if (els.sendProof.getAttribute('aria-disabled') === 'true') {
           event.preventDefault();
-          toast('Escolha a retirada ou calcule o frete primeiro.');
+          toast('Calcule o frete primeiro.');
           return;
         }
         /* PIX manual: registra o pedido no servidor (o estoque fica reservado até a loja confirmar)

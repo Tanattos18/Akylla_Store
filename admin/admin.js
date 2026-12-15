@@ -258,7 +258,7 @@
   function referencedPhotos(products) {
     var set = {};
     products.forEach(function (p) {
-      [p.image].concat(p.gallery || []).forEach(function (src) { if (src) set[src] = true; });
+      [p.image, p.thumb].concat(p.gallery || []).forEach(function (src) { if (src) set[src] = true; });
     });
     return set;
   }
@@ -2109,7 +2109,7 @@
 
   function blankProduct() {
     return {
-      id: '', name: '', shortName: '', brand: '', model: '', code: '', category: 'acessorios', visual: 'charger',
+      id: '', name: '', shortName: '', brand: '', model: '', code: '', category: 'cabelo', visual: 'bottle',
       price: 0, stock: 0, summary: '', description: '', image: '', imageAlt: '', specs: []
     };
   }
@@ -2210,7 +2210,9 @@
     var rs = String(form.elements.restock.value).trim();
     if (rs === '') delete p.restock; else p.restock = Math.max(0, Math.min(99, parseInt(rs, 10) || 0));
     if (form.elements.bestseller.checked) p.bestseller = true; else delete p.bestseller;
+    var oldImage = p.image;
     p.image = editing.photos[0] || '';
+    if (p.image !== oldImage) delete p.thumb; // miniatura era da foto antiga: o card passa a usar a foto nova
     if (editing.photos.length > 1) p.gallery = editing.photos.slice(1); else delete p.gallery;
     if (!p.image) delete p.image;
     if (!p.imageAlt) p.imageAlt = p.name;
