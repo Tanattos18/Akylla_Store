@@ -5778,3 +5778,44 @@ dialog::backdrop {
     font-size: 0.72rem;
   }
 }
+
+/* Celular estreito (360 px): a faixa de avisos quebra em linhas em vez de alargar a página.
+   E nada pode criar rolagem lateral: corta o que passar da borda (clip não atrapalha o topo fixo). */
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (max-width: 560px) {
+  .announcement-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.9rem;
+    row-gap: 0.15rem;
+  }
+
+  .announcement-sep {
+    display: none;
+  }
+}
+
+/* Celular estreito: preço em cima e botões embaixo, ocupando a largura (o preço no cartão ficava atrás do botão) */
+@media (max-width: 420px) {
+  .product-dialog-buy {
+    flex-wrap: wrap;
+    row-gap: 0.55rem;
+  }
+
+  .product-dialog-buy .price-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .product-dialog-buy .product-dialog-actions {
+    flex: 1 1 100%;
+  }
+
+  .product-dialog-buy .product-dialog-actions .btn-primary {
+    flex: 1 1 auto;
+  }
+}
