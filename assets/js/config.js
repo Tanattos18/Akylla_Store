@@ -6,7 +6,7 @@ window.AKYLLA_CONFIG = {
   "storeName": "Akylla Shop",
   "tagline": "Cosméticos e Beleza",
   "city": "Goiânia/GO",
-  "whatsapp": "556281517002",
+  "whatsapp": "5562981517002",
   "whatsappDisplay": "(62) 98151-7002",
   "instagram": "akylla.shop",
   "facebook": "https://www.facebook.com/profile.php?id=61574082533775",
