@@ -1,6 +1,6 @@
 # Akylla Shop
 
-Loja online da **Akylla Shop** (eletrônicos e acessórios, Goiânia/GO). O projeto tem:
+Loja online da **Akylla Shop** (cosméticos e beleza, Goiânia/GO). O projeto tem:
 
 - catálogo com fotos, estoque e promoções;
 - sacola e checkout por **PIX** (automático pelo Mercado Pago ou manual) e **cartão de crédito em até 12x** (página segura do Mercado Pago), com retirada ou entrega e frete calculado pelo CEP;
