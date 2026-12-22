@@ -585,6 +585,17 @@ h3 {
   display: none;
 }
 
+/* Banner de topo */
+.store-banner {
+  background: var(--ink);
+  line-height: 0;
+}
+.store-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 /* Hero */
 .hero {
   position: relative;
