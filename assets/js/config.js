@@ -34,35 +34,15 @@ window.AKYLLA_CONFIG = {
     "enabled": true,
     "pickup": false,
     "pickupNote": "Retirada combinada pelo WhatsApp no Conj. Res. Aruanã III, Goiânia/GO.",
-    "originLabel": "Rua Capauam, nº 752 — Conj. Res. Aruanã III, Goiânia/GO",
+    "originLabel": "Goiânia/GO",
     "origin": {
-      "lat": -16.6818529,
-      "lon": -49.2018912
+      "lat": 0,
+      "lon": 0
     },
     "bands": [
       {
         "upToKm": 5,
         "price": 1500
-      },
-      {
-        "upToKm": 10,
-        "price": 2500
-      },
-      {
-        "upToKm": 15,
-        "price": 3000
-      },
-      {
-        "upToKm": 20,
-        "price": 4000
-      },
-      {
-        "upToKm": 30,
-        "price": 5000
-      },
-      {
-        "upToKm": 40,
-        "price": 6000
       }
     ],
     "extraStepKm": 5,
@@ -72,24 +52,7 @@ window.AKYLLA_CONFIG = {
       "enabled": true,
       "feePercent": 30
     },
-    "cities": [
-      {
-        "name": "Senador Canedo",
-        "price": null
-      },
-      {
-        "name": "Aparecida de Goiânia",
-        "price": null
-      },
-      {
-        "name": "Goianira",
-        "price": null
-      },
-      {
-        "name": "Trindade",
-        "price": null
-      }
-    ],
+    "cities": [],
     "promoUntil": "2026-10-31"
   },
   "paymentProvider": "mercadopago",
@@ -101,7 +64,7 @@ window.AKYLLA_CONFIG = {
   },
   "restock": {
     "enabled": true,
-    "default": 60,
+    "default": 5,
     "days": 2
   }
 };
