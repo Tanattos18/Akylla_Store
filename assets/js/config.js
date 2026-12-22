@@ -34,10 +34,10 @@ window.AKYLLA_CONFIG = {
     "enabled": true,
     "pickup": false,
     "pickupNote": "Retirada combinada pelo WhatsApp no Conj. Res. Aruanã III, Goiânia/GO.",
-    "originLabel": "Rua Capauam, no bairro Conjunto Residencial Aruanã III, em Goiânia - GO",
+    "originLabel": "Goiânia/GO",
     "origin": {
-      "lat": -16.69216,
-      "lon": -49.20229
+      "lat": 0,
+      "lon": 0
     },
     "bands": [
       {
@@ -45,16 +45,16 @@ window.AKYLLA_CONFIG = {
         "price": 1500
       },
       {
-        "upToKm": 10,
-        "price": 2050
+        "upToKm": 8,
+        "price": 2000
       },
       {
-        "upToKm": 15,
-        "price": 2600
+        "upToKm": 10,
+        "price": 3000
       }
     ],
-    "extraStepKm": 5,
-    "extraStepPrice": 550,
+    "extraStepKm": 1,
+    "extraStepPrice": 500,
     "homeCity": "Goiânia",
     "carrier": {
       "enabled": true,
