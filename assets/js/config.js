@@ -18,7 +18,7 @@ window.AKYLLA_CONFIG = {
   "pixHolder": "Joás Santana Nascimento",
   "pixMerchantName": "JOAS SANTANA NASCIMENTO",
   "pixCity": "GOIANIA",
-  "deliveryNote": "Postagem em até 2 dias úteis após a confirmação do pagamento. Entrega em Goiânia/GO e envio para todo o Brasil. Não temos retirada.",
+  "deliveryNote": "Postagem em até 2 dias úteis após a confirmação do pagamento. Produtos fora do estoque em casa são separados pelo fornecedor em até 48 horas. Entrega em Goiânia/GO e envio para todo o Brasil. Não temos retirada.",
   "warrantyNote": "Produtos originais e lacrados. Defeito, vazamento ou avaria no transporte: troca sem custo em até 30 dias, conforme o CDC.",
   "returnNote": "Compras online podem ser desistidas em até 7 dias corridos após o recebimento, conforme o CDC.",
   "paymentNote": "PIX ou cartão em até 12x pelo Mercado Pago, com confirmação automática.",
